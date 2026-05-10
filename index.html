@@ -3,57 +3,498 @@
 <head>
   <title>File Upload</title>
   <style>
-    body { font-family: Arial; max-width: 600px; margin: 50px auto; padding: 20px; }
-    .upload-box { border: 2px dashed #ccc; padding: 40px; text-align: center; }
-    button { padding: 10px 20px; font-size: 16px; cursor: pointer; }
-    #progress { margin-top: 20px; }
+    :root {
+      color-scheme: light;
+      --bg: #f6f7f9;
+      --panel: #ffffff;
+      --text: #1f2937;
+      --muted: #667085;
+      --line: #d0d5dd;
+      --accent: #2563eb;
+      --accent-strong: #1d4ed8;
+      --accent-soft: #eff6ff;
+      --danger: #b42318;
+      --success: #027a48;
+      --shadow: 0 8px 24px rgba(16, 24, 40, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      background: var(--bg);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    main {
+      width: min(860px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 32px 0;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: clamp(28px, 4vw, 36px);
+      font-weight: 750;
+      letter-spacing: 0;
+    }
+
+    .intro {
+      margin: 0 0 28px;
+      color: var(--muted);
+      font-size: 16px;
+      line-height: 1.5;
+    }
+
+    .upload-panel {
+      background: var(--panel);
+      border: 1px solid #eaecf0;
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      padding: 24px;
+    }
+
+    .drop-zone {
+      display: grid;
+      place-items: center;
+      min-height: 220px;
+      padding: 32px;
+      border: 2px dashed var(--line);
+      border-radius: 8px;
+      background: #fcfcfd;
+      text-align: center;
+      transition: border-color 160ms ease, background-color 160ms ease, transform 160ms ease;
+    }
+
+    .drop-zone.drag-over {
+      border-color: var(--accent);
+      background-color: var(--accent-soft);
+      transform: translateY(-1px);
+    }
+
+    .drop-title {
+      margin: 0 0 8px;
+      font-size: 22px;
+      font-weight: 700;
+    }
+
+    .drop-copy {
+      margin: 0 0 20px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+    }
+
+    .button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 42px;
+      padding: 0 18px;
+      border: 1px solid var(--accent);
+      border-radius: 6px;
+      background: var(--accent);
+      color: #fff;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .button.secondary {
+      background: transparent;
+      color: var(--accent-strong);
+    }
+
+    .button:disabled {
+      cursor: not-allowed;
+      opacity: 0.55;
+    }
+
+    input[type="file"] {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+      clip-path: inset(50%);
+    }
+
+    .queue-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin: 24px 0 12px;
+    }
+
+    .queue-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 800;
+    }
+
+    .summary {
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .file-list {
+      display: grid;
+      gap: 10px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .file-row {
+      display: grid;
+      gap: 10px;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #ffffff;
+    }
+
+    .file-meta {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 12px;
+      align-items: start;
+    }
+
+    .file-name {
+      overflow-wrap: anywhere;
+      font-weight: 800;
+    }
+
+    .file-size,
+    .file-status {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .progress-bar {
+      height: 14px;
+      overflow: hidden;
+      border-radius: 999px;
+      background: #e7e0d4;
+    }
+
+    .progress-fill {
+      width: 0%;
+      height: 100%;
+      border-radius: inherit;
+      background: var(--accent);
+      transition: width 150ms linear;
+    }
+
+    .file-row.complete .file-status {
+      color: var(--success);
+    }
+
+    .file-row.error .file-status {
+      color: var(--danger);
+    }
+
+    @media (max-width: 560px) {
+      main {
+        width: min(100% - 20px, 860px);
+        padding: 24px 0;
+      }
+
+      .upload-panel,
+      .drop-zone {
+        padding: 18px;
+      }
+
+      .file-meta,
+      .queue-header {
+        align-items: start;
+      }
+
+      .queue-header {
+        flex-direction: column;
+      }
+
+      .file-meta {
+        grid-template-columns: 1fr;
+      }
+    }
   </style>
 </head>
 <body>
-  <h1>Upload File to Machine A</h1>
-  <div class="upload-box">
-    <input type="file" id="fileInput" />
-    <br><br>
-    <button onclick="uploadFile()">Upload</button>
-  </div>
-  <div id="progress"></div>
+  <main>
+    <h1>Upload files</h1>
+    <p class="intro">Send files to this machine over the local network with live transfer status.</p>
+
+    <section class="upload-panel">
+      <div id="dropZone" class="drop-zone">
+        <div>
+          <p class="drop-title">Drop files here</p>
+          <p class="drop-copy">Choose one file, a batch, or drag them into this window.</p>
+          <div class="actions">
+            <label class="button" for="fileInput">Choose files</label>
+            <button id="uploadButton" class="button secondary" type="button">Upload queue</button>
+          </div>
+          <input type="file" id="fileInput" multiple />
+        </div>
+      </div>
+
+      <div class="queue-header">
+        <h2 class="queue-title">Queue</h2>
+        <div id="summary" class="summary">No files selected</div>
+      </div>
+      <ul id="fileList" class="file-list"></ul>
+    </section>
+  </main>
 
   <script type="module">
     //@ts-check
-    window.uploadFile = async function () {
-      const fileInput = document.getElementById('fileInput');
-      const progress = document.getElementById('progress');
-      const file = fileInput.files[0];
+    const fileInput = document.getElementById('fileInput');
+    const uploadButton = document.getElementById('uploadButton');
+    const dropZone = document.getElementById('dropZone');
+    const fileList = document.getElementById('fileList');
+    const summary = document.getElementById('summary');
 
-      if (!file) {
-        alert('Please select a file');
+    const queue = [];
+    let isUploading = false;
+
+    const formatBytes = (bytes) => {
+      if (!Number.isFinite(bytes) || bytes <= 0) return '0 B';
+      const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+      const index = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
+      return `${(bytes / Math.pow(1024, index)).toFixed(index === 0 ? 0 : 1)} ${units[index]}`;
+    };
+
+    const formatDuration = (seconds) => {
+      if (!Number.isFinite(seconds) || seconds < 0) return '--';
+      if (seconds < 60) return `${Math.ceil(seconds)}s`;
+      return `${Math.floor(seconds / 60)}m ${Math.ceil(seconds % 60)}s`;
+    };
+
+    const createUploadId = () => {
+      return crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`;
+    };
+
+    const setButtonState = () => {
+      uploadButton.disabled = isUploading || queue.length === 0 || queue.every((item) => item.state === 'complete');
+      uploadButton.textContent = isUploading ? 'Uploading...' : 'Upload queue';
+    };
+
+    const updateSummary = () => {
+      if (queue.length === 0) {
+        summary.textContent = 'No files selected';
+        setButtonState();
         return;
       }
 
-      const formData = new FormData();
-      formData.append('file', file);
+      const totalBytes = queue.reduce((sum, item) => sum + item.file.size, 0);
+      const complete = queue.filter((item) => item.state === 'complete').length;
+      summary.textContent = `${queue.length} file${queue.length === 1 ? '' : 's'} - ${formatBytes(totalBytes)} total - ${complete} complete`;
+      setButtonState();
+    };
 
-      progress.innerHTML = 'Uploading...';
+    const renderQueue = () => {
+      fileList.innerHTML = queue.map((item) => {
+        const percent = item.file.size ? Math.min(100, Math.round((item.sent / item.file.size) * 100)) : 0;
+        return `
+          <li class="file-row ${item.state}" data-upload-id="${item.id}">
+            <div class="file-meta">
+              <div>
+                <div class="file-name">${escapeHtml(item.file.name)}</div>
+                <div class="file-status">${escapeHtml(item.message)}</div>
+              </div>
+              <div class="file-size">${formatBytes(item.file.size)}</div>
+            </div>
+            <div class="progress-bar"><div class="progress-fill" style="width:${percent}%"></div></div>
+          </li>
+        `;
+      }).join('');
+      updateSummary();
+    };
 
-      try {
-        const data = await fetch('/upload', { method: 'POST', body: formData }).then(r => r.json());
-        progress.innerHTML = '<span style="color: green;">✓ ' + data.message + '</span>';
-        fileInput.value = '';
-      } catch(err){
-        progress.innerHTML = '<span style="color: red;">✗ Upload failed: ' + err.message + '</span>';
+    const updateRow = (item) => {
+      const row = fileList.querySelector(`[data-upload-id="${item.id}"]`);
+      if (!row) {
+        renderQueue();
+        return;
       }
-    }
 
-    // test stream
-    const response = await fetch ('/notes');
-    const reader = response.body.getReader();
-    const decoder = new TextDecoder();
-    let result = await reader.read();
-    while (!result.done) {
-      const text = decoder.decode(result.value);
-      console.log(text);
-      result = await reader.read();
-    }
+      const percent = item.file.size ? Math.min(100, Math.round((item.sent / item.file.size) * 100)) : 0;
+      row.className = `file-row ${item.state}`;
+      row.querySelector('.progress-fill').style.width = `${percent}%`;
+      row.querySelector('.file-status').textContent = item.message;
+      updateSummary();
+    };
+
+    const escapeHtml = (value) => {
+      return String(value).replace(/[&<>"']/g, (char) => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;',
+      }[char]));
+    };
+
+    const addFiles = (files) => {
+      const nextFiles = Array.from(files || []);
+      if (nextFiles.length === 0) return;
+
+      for (const file of nextFiles) {
+        queue.push({
+          id: createUploadId(),
+          file,
+          state: 'pending',
+          sent: 0,
+          received: 0,
+          message: 'Waiting to upload',
+        });
+      }
+
+      renderQueue();
+      fileInput.value = '';
+    };
+
+    const uploadItem = (item) => {
+      return new Promise((resolve) => {
+        const startedAt = Date.now();
+        let pollTimer = null;
+
+        const stopPolling = () => {
+          if (pollTimer) clearInterval(pollTimer);
+          pollTimer = null;
+        };
+
+        const setMessage = (message) => {
+          item.message = message;
+          updateRow(item);
+        };
+
+        const pollStatus = async () => {
+          try {
+            const response = await fetch(`/upload-status?id=${encodeURIComponent(item.id)}`, { cache: 'no-store' });
+            if (!response.ok) return;
+            const status = await response.json();
+            item.received = status.received || item.received;
+            const elapsed = Math.max((Date.now() - startedAt) / 1000, 0.1);
+            const speed = item.sent / elapsed;
+            const eta = speed > 0 && item.file.size > item.sent ? formatDuration((item.file.size - item.sent) / speed) : '--';
+            setMessage(`Sent ${formatBytes(item.sent)} / ${formatBytes(item.file.size)} - server received ${formatBytes(item.received)} - ${formatBytes(speed)}/s - ETA ${eta}`);
+          } catch (err) {
+            // A missed status poll should not interrupt the active upload.
+          }
+        };
+
+        item.state = 'uploading';
+        item.sent = 0;
+        item.received = 0;
+        setMessage('Starting upload...');
+        pollTimer = setInterval(pollStatus, 750);
+
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', `/upload?id=${encodeURIComponent(item.id)}&name=${encodeURIComponent(item.file.name)}&size=${item.file.size}`);
+        xhr.setRequestHeader('Content-Type', 'application/octet-stream');
+        xhr.timeout = 0;
+
+        xhr.upload.onprogress = (event) => {
+          item.sent = event.loaded;
+          const elapsed = Math.max((Date.now() - startedAt) / 1000, 0.1);
+          const speed = event.loaded / elapsed;
+          const eta = speed > 0 && item.file.size > event.loaded ? formatDuration((item.file.size - event.loaded) / speed) : '--';
+          setMessage(`Sent ${formatBytes(event.loaded)} / ${formatBytes(item.file.size)} - server received ${formatBytes(item.received)} - ${formatBytes(speed)}/s - ETA ${eta}`);
+        };
+
+        xhr.onload = () => {
+          stopPolling();
+
+          let data = {};
+          try {
+            data = JSON.parse(xhr.responseText || '{}');
+          } catch (err) {
+            data = {};
+          }
+
+          if (xhr.status >= 200 && xhr.status < 300) {
+            item.state = 'complete';
+            item.sent = item.file.size;
+            item.received = data.size || item.received || item.file.size;
+            setMessage(`Complete - saved ${formatBytes(item.received)} to ${data.path || 'uploads folder'}`);
+            resolve();
+            return;
+          }
+
+          item.state = 'error';
+          setMessage(`Failed - ${data.error || xhr.statusText || `HTTP ${xhr.status}`}`);
+          resolve();
+        };
+
+        xhr.onerror = () => {
+          stopPolling();
+          item.state = 'error';
+          setMessage('Failed - network connection lost');
+          resolve();
+        };
+
+        xhr.onabort = () => {
+          stopPolling();
+          item.state = 'error';
+          setMessage('Cancelled');
+          resolve();
+        };
+
+        xhr.send(item.file);
+      });
+    };
+
+    const uploadQueue = async () => {
+      if (isUploading) return;
+      isUploading = true;
+      setButtonState();
+
+      for (const item of queue) {
+        if (item.state === 'complete') continue;
+        await uploadItem(item);
+      }
+
+      isUploading = false;
+      setButtonState();
+      updateSummary();
+    };
+
+    fileInput.addEventListener('change', () => addFiles(fileInput.files));
+    uploadButton.addEventListener('click', uploadQueue);
+
+    dropZone.addEventListener('dragover', (event) => {
+      event.preventDefault();
+      dropZone.classList.add('drag-over');
+    });
+
+    dropZone.addEventListener('dragleave', (event) => {
+      if (!event.relatedTarget || !dropZone.contains(event.relatedTarget)) {
+        dropZone.classList.remove('drag-over');
+      }
+    });
+
+    dropZone.addEventListener('drop', (event) => {
+      event.preventDefault();
+      dropZone.classList.remove('drag-over');
+      addFiles(event.dataTransfer.files);
+    });
+
+    renderQueue();
   </script>
 </body>
 </html>
