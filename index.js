@@ -16,7 +16,11 @@ function arg(name, def) {
   return i >= 0 ? args[i + 1] : def;
 }
 
-const ROOT = path.resolve(arg("dir", './files'));
+// Positional args are any tokens that are not a "--flag" or the value following one.
+const positional = args.filter((a, i) => !a.startsWith("--") && !(i > 0 && args[i - 1].startsWith("--")));
+
+// Directory: --dir <path>, or a positional <path>, or ./files
+const ROOT = path.resolve(arg("dir", positional[0] ?? './files'));
 const PORT = parseInt(arg("port", "3000"), 10);
 const HOST = arg("host", "0.0.0.0");
 
