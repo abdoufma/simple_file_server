@@ -61,6 +61,9 @@ const server = http.createServer((req, res) => {
 <body>
   <h1>Shared folder: <code>${esc(ROOT)}</code></h1>
   <p class="muted">Click a file to download. Only the top-level files are listed (no recursion).</p>
+  <div style="background:#fff3cd;border:1px solid #ffeaa7;padding:12px;border-radius:4px;margin:16px 0;color:#856404">
+    <strong>⚠️ HTTPS Warning:</strong> This is a local HTTP server. If your browser warns about insecure downloads, click "Keep" or disable the warning for local IPs in your browser settings.
+  </div>
   ${dirs.length ? `<h3>Folders (not browsable):</h3><ul>${dirs.map(d=>`<li>${esc(d)}</li>`).join("")}</ul>` : ""}
   <h3>Files:</h3>
   <ul>
